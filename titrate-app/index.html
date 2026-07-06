@@ -581,6 +581,10 @@ document.getElementById('saveWeight').addEventListener('click', async ()=>{
 });
 
 // ---------- food analysis (Claude API) ----------
+// Set this to your deployed Cloudflare Worker URL, e.g.
+// "https://titrate-proxy.your-subdomain.workers.dev"
+const API_PROXY_URL = "https://yellow-voice-06b3.iwona-lewicka.workers.dev";
+
 async function callClaude(messages, maxTokens, tools){
   const body = {
     model: "claude-sonnet-4-6",
@@ -588,11 +592,15 @@ async function callClaude(messages, maxTokens, tools){
     messages: messages
   };
   if(tools) body.tools = tools;
-  const response = await fetch("https://api.anthropic.com/v1/messages", {
+  const response = await fetch(API_PROXY_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body)
   });
+  if(!response.ok){
+    const errText = await response.text().catch(()=> '');
+    throw new Error('API proxy error ' + response.status + ': ' + errText);
+  }
   const data = await response.json();
   const textBlocks = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text);
   return textBlocks.join('\n');
