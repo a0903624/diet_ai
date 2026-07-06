@@ -587,7 +587,7 @@ const API_PROXY_URL = "https://yellow-voice-06b3.iwona-lewicka.workers.dev";
 
 async function callClaude(messages, maxTokens, tools){
   const body = {
-    model: "claude-sonnet-4-6",
+    model: "claude-sonnet-5",
     max_tokens: maxTokens || 1000,
     messages: messages
   };
@@ -632,7 +632,7 @@ document.getElementById('analyzeText').addEventListener('click', async ()=>{
     input.value = '';
     renderFoodList(); renderGauges(); renderNutrientPanel();
     setStatus('');
-  }catch(e){ setStatus('Could not analyze — try rephrasing.'); }
+  }catch(e){ setStatus('Error: ' + e.message + ''); }
 });
 
 document.getElementById('analyzePhoto').addEventListener('click', async ()=>{
@@ -662,7 +662,7 @@ document.getElementById('analyzePhoto').addEventListener('click', async ()=>{
     fileInput.value = '';
     renderFoodList(); renderGauges(); renderNutrientPanel();
     setStatus('');
-  }catch(e){ setStatus('Could not analyze photo — try again.'); }
+  }catch(e){ setStatus('Error: ' + e.message); }
 });
 
 document.getElementById('lookupBarcode').addEventListener('click', async ()=>{
