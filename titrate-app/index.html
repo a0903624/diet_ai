@@ -224,6 +224,9 @@
       <div class="qa-row">
         <select id="exerciseType" style="flex:1;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);padding:8px 10px;border-radius:3px;font-family:var(--body);font-size:13px;"></select>
       </div>
+      <div class="qa-row" id="customNameRow" style="display:none;">
+        <input type="text" id="customExerciseName" placeholder="Name this activity">
+      </div>
       <div class="qa-row">
         <input type="number" id="exerciseDuration" placeholder="minutes" style="max-width:110px;">
         <input type="number" id="exerciseCalOverride" placeholder="kcal (optional override)">
@@ -711,26 +714,67 @@ document.getElementById('lookupBarcode').addEventListener('click', async ()=>{
 });
 
 // ---------- exercise ----------
+async function loadCustomExercises(){
+  try{ const r = await window.storage.get('customExercises'); return r ? JSON.parse(r.value) : {}; }
+  catch(e){ return {}; }
+}
+async function saveCustomExercises(obj){ await window.storage.set('customExercises', JSON.stringify(obj)); }
+
 function populateExerciseSelect(){
   const sel = document.getElementById('exerciseType');
-  sel.innerHTML = Object.keys(MET).map(k=>`<option value="${k}">${k}</option>`).join('') + '<option value="Custom">Custom</option>';
+  const prevValue = sel.value;
+  let options = Object.keys(MET).map(k=>`<option value="${k}">${k}</option>`);
+  Object.keys(state.customExercises || {}).forEach(name=>{
+    options.push(`<option value="${name}">${name} (custom)</option>`);
+  });
+  options.push('<option value="Custom">+ Add new activity...</option>');
+  sel.innerHTML = options.join('');
+  if(prevValue && [...sel.options].some(o=>o.value===prevValue)) sel.value = prevValue;
 }
+
+document.getElementById('exerciseType').addEventListener('change', (e)=>{
+  document.getElementById('customNameRow').style.display = e.target.value === 'Custom' ? 'flex' : 'none';
+});
+
 document.getElementById('addExercise').addEventListener('click', async ()=>{
-  const type = document.getElementById('exerciseType').value;
+  const select = document.getElementById('exerciseType');
+  const type = select.value;
   const duration = parseFloat(document.getElementById('exerciseDuration').value);
   const override = parseFloat(document.getElementById('exerciseCalOverride').value);
   if(!duration && !override) return;
+
+  let name = type;
+  let met;
+  if(type === 'Custom'){
+    name = document.getElementById('customExerciseName').value.trim() || 'Custom activity';
+    met = null;
+  } else if(MET[type] !== undefined){
+    met = MET[type];
+  } else if(state.customExercises[type] !== undefined){
+    met = state.customExercises[type];
+  } else {
+    met = 5.0;
+  }
+
+  const weight = state.profile.weight || 65;
   let cal;
   if(override){ cal = override; }
-  else {
-    const met = MET[type] || 5.0;
-    const weight = state.profile.weight || 65;
-    cal = met * weight * (duration/60);
+  else { cal = (met || 5.0) * weight * (duration/60); }
+
+  if(type === 'Custom' && override && duration){
+    const effMet = override / (weight * (duration/60));
+    state.customExercises[name] = effMet;
+    await saveCustomExercises(state.customExercises);
+    populateExerciseSelect();
   }
-  state.day.exercise.push({ name: type, duration: duration||'-', cal });
+
+  state.day.exercise.push({ name, duration: duration||'-', cal });
   await saveDay(state.currentDate, state.day);
   document.getElementById('exerciseDuration').value = '';
   document.getElementById('exerciseCalOverride').value = '';
+  document.getElementById('customExerciseName').value = '';
+  document.getElementById('customNameRow').style.display = 'none';
+  select.value = Object.keys(MET)[0];
   renderExerciseList(); renderGauges();
 });
 
@@ -973,6 +1017,7 @@ if('serviceWorker' in navigator){
 
 // ---------- init ----------
 (async function init(){
+  state.customExercises = await loadCustomExercises();
   populateExerciseSelect();
   const p = await getProfile();
   if(!p){
