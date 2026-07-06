@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Titrate</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#1B211F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Titrate">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#1B211F;
+    --paper-alt:#212925;
+    --panel:#242D29;
+    --ink:#E8E3D3;
+    --ink-dim:#93A199;
+    --ink-faint:#5E6B64;
+    --brass:#C6903F;
+    --brass-dim:#8A6530;
+    --teal:#5F9484;
+    --rust:#BD5A42;
+    --line:rgba(232,227,211,0.10);
+    --line-strong:rgba(232,227,211,0.18);
+    --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --display:'Space Grotesk',sans-serif;
+    --body:'IBM Plex Sans',sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--body);}
+  body{min-height:100vh;padding:28px 20px 60px;}
+  .app{max-width:760px;margin:0 auto;}
+
+  /* header */
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:22px;border-bottom:1px solid var(--line-strong);padding-bottom:16px;}
+  .brand-mark{display:flex;align-items:baseline;gap:12px;}
+  .brand-mark svg{width:26px;height:26px;flex-shrink:0;}
+  h1{font-family:var(--display);font-weight:700;font-size:26px;letter-spacing:0.5px;margin:0;color:var(--ink);}
+  .subtitle{font-family:var(--mono);font-size:11px;color:var(--ink-faint);letter-spacing:0.6px;text-transform:uppercase;margin-top:2px;}
+  .day-nav{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+  .day-nav button{background:none;border:1px solid var(--line-strong);color:var(--ink-dim);border-radius:3px;width:26px;height:26px;cursor:pointer;font-family:var(--mono);}
+  .day-nav button:hover{border-color:var(--brass);color:var(--brass);}
+  .gear{background:none;border:none;color:var(--ink-faint);cursor:pointer;padding:4px;}
+  .gear:hover{color:var(--brass);}
+  .gear svg{width:18px;height:18px;}
+
+  /* gauges */
+  .gauges{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px;}
+  .gauge-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 8px 14px;text-align:center;}
+  .gauge-card .g-label{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--ink-faint);margin-bottom:2px;}
+  .gauge-card .g-value{font-family:var(--mono);font-size:19px;font-weight:600;color:var(--ink);}
+  .gauge-card .g-target{font-family:var(--mono);font-size:10px;color:var(--ink-faint);}
+  .weight-strip{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:12px 16px;margin-bottom:20px;font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+  .weight-strip input{background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);font-family:var(--mono);padding:6px 8px;border-radius:3px;width:80px;font-size:13px;}
+  .weight-strip button{background:var(--brass-dim);border:none;color:var(--paper);font-family:var(--mono);font-size:11px;padding:6px 12px;border-radius:3px;cursor:pointer;letter-spacing:0.5px;}
+  .weight-strip button:hover{background:var(--brass);}
+
+  /* tabs */
+  .tabs{display:flex;gap:2px;margin-bottom:14px;border-bottom:1px solid var(--line-strong);}
+  .tab-btn{flex:1;background:none;border:none;color:var(--ink-faint);font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:10px 4px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px;}
+  .tab-btn.active{color:var(--brass);border-bottom-color:var(--brass);}
+
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  /* quick add */
+  .quickadd{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px;}
+  .qa-row{display:flex;gap:8px;margin-bottom:8px;}
+  .qa-row input[type=text], .qa-row input[type=number]{flex:1;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);padding:8px 10px;border-radius:3px;font-family:var(--body);font-size:13px;}
+  .qa-row button, .btn{background:var(--brass-dim);border:none;color:var(--paper);font-family:var(--mono);font-size:11px;padding:8px 14px;border-radius:3px;cursor:pointer;letter-spacing:0.5px;white-space:nowrap;}
+  .qa-row button:hover, .btn:hover{background:var(--brass);}
+  .btn.ghost{background:none;border:1px solid var(--line-strong);color:var(--ink-dim);}
+  .btn.ghost:hover{border-color:var(--brass);color:var(--brass);}
+  .btn:disabled{opacity:0.5;cursor:default;}
+  .qa-sub-label{font-family:var(--mono);font-size:10px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.8px;margin:10px 0 6px;}
+  .qa-methods{display:flex;gap:6px;margin-bottom:10px;}
+  .method-btn{background:var(--paper);border:1px solid var(--line-strong);color:var(--ink-dim);font-family:var(--mono);font-size:10px;padding:6px 10px;border-radius:3px;cursor:pointer;text-transform:uppercase;letter-spacing:0.5px;}
+  .method-btn.active{border-color:var(--brass);color:var(--brass);}
+  .method-body{display:none;}
+  .method-body.active{display:block;}
+
+  /* log list */
+  .log-list{background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;}
+  .log-item{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-bottom:1px solid var(--line);font-size:13px;}
+  .log-item:last-child{border-bottom:none;}
+  .li-main{display:flex;flex-direction:column;}
+  .li-name{color:var(--ink);}
+  .li-sub{font-family:var(--mono);font-size:10px;color:var(--ink-faint);margin-top:2px;}
+  .li-cal{font-family:var(--mono);font-size:13px;color:var(--brass);margin-right:10px;}
+  .li-del{background:none;border:none;color:var(--ink-faint);cursor:pointer;font-size:15px;line-height:1;padding:2px 6px;}
+  .li-del:hover{color:var(--rust);}
+  .log-total{display:flex;justify-content:space-between;padding:10px 14px;background:var(--paper-alt);font-family:var(--mono);font-size:12px;color:var(--ink-dim);}
+  .empty-note{padding:20px;text-align:center;font-family:var(--mono);font-size:11px;color:var(--ink-faint);}
+
+  /* trends */
+  .trend-card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:14px;}
+  .trend-card h3{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:1px;color:var(--ink-faint);margin:0 0 10px;font-weight:500;}
+  .insight-box{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;font-size:13px;line-height:1.6;color:var(--ink-dim);}
+  .insight-box.empty{text-align:center;color:var(--ink-faint);font-family:var(--mono);font-size:11px;}
+
+  /* nutrients & suggestions */
+  .nutrient-panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:14px;}
+  .nutrient-row{margin-bottom:9px;}
+  .nutrient-row:last-child{margin-bottom:0;}
+  .nutrient-label{display:flex;justify-content:space-between;font-family:var(--mono);font-size:11px;color:var(--ink-dim);margin-bottom:4px;}
+  .nutrient-label .gap-flag{color:var(--brass);}
+  .nutrient-track{height:6px;background:var(--paper);border-radius:3px;overflow:hidden;}
+  .nutrient-fill{height:100%;border-radius:3px;transition:width 0.3s;}
+  .remaining-line{font-family:var(--mono);font-size:11px;color:var(--ink-faint);text-transform:uppercase;letter-spacing:0.6px;margin-bottom:10px;}
+  .remaining-line span{color:var(--brass);}
+  .suggestion-box{margin-top:10px;font-size:13px;line-height:1.6;color:var(--ink-dim);}
+
+  /* modal */
+  .modal-overlay{position:fixed;inset:0;background:rgba(10,13,12,0.75);display:none;align-items:center;justify-content:center;z-index:50;padding:20px;}
+  .modal-overlay.active{display:flex;}
+  .modal{background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;padding:26px;max-width:420px;width:100%;max-height:88vh;overflow-y:auto;}
+  .modal h2{font-family:var(--display);font-size:19px;margin:0 0 4px;}
+  .modal .m-sub{font-family:var(--mono);font-size:11px;color:var(--ink-faint);margin-bottom:18px;}
+  .field{margin-bottom:12px;}
+  .field label{display:block;font-family:var(--mono);font-size:10px;text-transform:uppercase;letter-spacing:0.6px;color:var(--ink-faint);margin-bottom:5px;}
+  .field input, .field select{width:100%;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);padding:8px 10px;border-radius:3px;font-family:var(--body);font-size:13px;}
+  .field-row{display:flex;gap:10px;}
+  .field-row .field{flex:1;}
+  .modal .btn{width:100%;margin-top:8px;padding:10px;}
+  .slider-val{font-family:var(--mono);color:var(--brass);}
+
+  ::-webkit-scrollbar{width:6px;}
+  ::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:3px;}
+
+  @media (max-width:480px){
+    .gauges{gap:6px;}
+    .gauge-card .g-value{font-size:16px;}
+    h1{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand-mark">
+      <svg viewBox="0 0 24 24" fill="none"><path d="M9 2v6.5L4 18a2 2 0 0 0 1.8 2.9h12.4A2 2 0 0 0 20 18l-5-9.5V2" stroke="#C6903F" stroke-width="1.4" stroke-linejoin="round"/><path d="M7.5 13h9" stroke="#C6903F" stroke-width="1.2"/></svg>
+      <div>
+        <h1>Titrate</h1>
+        <div class="subtitle" id="dateLabel">measured intake · measured output</div>
+      </div>
+    </div>
+    <div class="day-nav">
+      <button id="prevDay">‹</button>
+      <span id="dayText">today</span>
+      <button id="nextDay">›</button>
+      <button class="gear" id="openSettings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+    </div>
+  </header>
+
+  <div class="gauges">
+    <div class="gauge-card"><div class="g-label">Intake</div><div id="gaugeIntake"></div><div class="g-target" id="targetIntakeLabel"></div></div>
+    <div class="gauge-card"><div class="g-label">Burned</div><div id="gaugeBurned"></div><div class="g-target" id="targetBurnedLabel"></div></div>
+    <div class="gauge-card"><div class="g-label">Net</div><div id="gaugeNet"></div><div class="g-target" id="targetNetLabel"></div></div>
+  </div>
+
+  <div class="weight-strip">
+    <span>Weight today</span>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <input type="number" step="0.1" id="weightInput" placeholder="kg">
+      <button id="saveWeight">Log</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="food">Food</button>
+    <button class="tab-btn" data-tab="exercise">Exercise</button>
+    <button class="tab-btn" data-tab="trends">Trends</button>
+    <button class="tab-btn" data-tab="strategy">Strategy</button>
+  </div>
+
+  <div class="panel active" id="panel-food">
+    <div class="nutrient-panel" id="nutrientPanel"></div>
+
+    <div class="quickadd">
+      <div class="remaining-line">Remaining today: <span id="remainingCal"></span> kcal</div>
+      <button class="btn" id="suggestMeal" style="width:100%;">Suggest what to eat</button>
+      <div class="suggestion-box empty" id="suggestionBox"></div>
+    </div>
+
+    <div class="quickadd">
+      <div class="qa-methods">
+        <button class="method-btn active" data-method="text">Describe</button>
+        <button class="method-btn" data-method="photo">Photo</button>
+        <button class="method-btn" data-method="barcode">Barcode</button>
+      </div>
+      <div class="method-body active" id="method-text">
+        <div class="qa-row">
+          <input type="text" id="foodTextInput" placeholder="e.g. two eggs, slice of rye toast, butter">
+          <button id="analyzeText">Analyze</button>
+        </div>
+      </div>
+      <div class="method-body" id="method-photo">
+        <div class="qa-row">
+          <input type="file" id="foodPhotoInput" accept="image/*" style="color:var(--ink-dim);font-family:var(--mono);font-size:12px;">
+          <button id="analyzePhoto">Analyze</button>
+        </div>
+      </div>
+      <div class="method-body" id="method-barcode">
+        <div class="qa-row">
+          <input type="text" id="barcodeInput" placeholder="barcode digits">
+          <button id="lookupBarcode">Look up</button>
+        </div>
+        <div id="barcodeResult"></div>
+      </div>
+      <div id="foodAnalyzeStatus" class="qa-sub-label" style="display:none;"></div>
+    </div>
+    <div class="log-list" id="foodLogList"></div>
+  </div>
+
+  <div class="panel" id="panel-exercise">
+    <div class="quickadd">
+      <div class="qa-row">
+        <select id="exerciseType" style="flex:1;background:var(--paper);border:1px solid var(--line-strong);color:var(--ink);padding:8px 10px;border-radius:3px;font-family:var(--body);font-size:13px;"></select>
+      </div>
+      <div class="qa-row">
+        <input type="number" id="exerciseDuration" placeholder="minutes" style="max-width:110px;">
+        <input type="number" id="exerciseCalOverride" placeholder="kcal (optional override)">
+        <button id="addExercise">Add</button>
+      </div>
+    </div>
+    <div class="log-list" id="exerciseLogList"></div>
+  </div>
+
+  <div class="panel" id="panel-trends">
+    <div class="trend-card">
+      <h3>14-day net calories</h3>
+      <div id="chartNet"></div>
+    </div>
+    <div class="trend-card">
+      <h3>Weight trend</h3>
+      <div id="chartWeight"></div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <button class="btn" id="getInsight">Get insight on this week</button>
+    </div>
+    <div class="insight-box empty" id="insightBox">No insight generated yet.</div>
+  </div>
+
+  <div class="panel" id="panel-strategy">
+    <div class="trend-card">
+      <h3>Your profile</h3>
+      <div id="lifestyleSummary" style="font-size:13px;color:var(--ink-dim);line-height:1.6;"></div>
+    </div>
+    <div style="margin-bottom:10px;">
+      <button class="btn" id="researchDiet" style="width:100%;">Research the best approach for me</button>
+    </div>
+    <div class="qa-sub-label" id="researchStatus" style="display:none;"></div>
+    <div class="insight-box empty" id="strategyBox">Searches current nutrition guidance and weighs it against your routine, schedule, and cooking habits — not a generic diet name.</div>
+  </div>
+
+</div>
+
+<div class="modal-overlay" id="setupOverlay">
+  <div class="modal">
+    <h2>Set up your profile</h2>
+    <div class="m-sub">Used to calculate your daily calorie target. Adjustable anytime.</div>
+    <div class="field-row">
+      <div class="field"><label>Sex</label><select id="pSex"><option value="female">Female</option><option value="male">Male</option></select></div>
+      <div class="field"><label>Age</label><input type="number" id="pAge" placeholder="years"></div>
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Height (cm)</label><input type="number" id="pHeight"></div>
+      <div class="field"><label>Weight (kg)</label><input type="number" step="0.1" id="pWeight"></div>
+    </div>
+    <div class="field">
+      <label>Activity level</label>
+      <select id="pActivity">
+        <option value="1.2">Sedentary (desk work, little exercise)</option>
+        <option value="1.375">Light (1-3 workouts/week)</option>
+        <option value="1.55" selected>Moderate (3-5 workouts/week)</option>
+        <option value="1.725">Active (6-7 workouts/week)</option>
+        <option value="1.9">Very active (physical job + training)</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Daily deficit target: <span class="slider-val" id="deficitVal">500</span> kcal</label>
+      <input type="range" id="pDeficit" min="250" max="750" step="50" value="500" style="width:100%;">
+    </div>
+    <div class="field-row">
+      <div class="field"><label>Daily routine</label>
+        <select id="pOccupation">
+          <option value="desk">Mostly desk work</option>
+          <option value="mixed" selected>Mixed (desk + on-feet/physical)</option>
+          <option value="active">Mostly on your feet / physical</option>
+        </select>
+      </div>
+      <div class="field"><label>Schedule</label>
+        <select id="pSchedule">
+          <option value="regular">Regular hours</option>
+          <option value="irregular" selected>Irregular (shifts, auditions, rehearsals)</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label>Cooking access</label>
+      <select id="pCooking">
+        <option value="cook" selected>Cook most meals</option>
+        <option value="mixed">Mix of cooking and eating out</option>
+        <option value="eatout">Mostly eat out / order in</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Dietary preferences / restrictions (optional)</label>
+      <input type="text" id="pDiet" placeholder="e.g. vegetarian, lactose sensitive, none">
+    </div>
+    <button class="btn" id="saveProfile">Save & start</button>
+  </div>
+</div>
+
+<script>
+// ---------- utilities ----------
+function dateStr(d){ d = d || new Date(); const off = d.getTimezoneOffset(); const local = new Date(d.getTime()-off*60000); return local.toISOString().slice(0,10); }
+function addDays(dstr, n){ const d = new Date(dstr+'T00:00:00'); d.setDate(d.getDate()+n); return dateStr(d); }
+function fmtDateLabel(dstr){ const d = new Date(dstr+'T00:00:00'); return d.toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric'}); }
+function round(n){ return Math.round(n); }
+
+const MET = {
+  "Walking (moderate)": 3.5,
+  "Walking (brisk)": 4.3,
+  "Running (jog)": 7.0,
+  "Running (fast)": 11.0,
+  "Cycling (leisure)": 4.0,
+  "Cycling (vigorous)": 8.0,
+  "Strength training": 5.0,
+  "Yoga": 2.5,
+  "Swimming": 6.0,
+  "Dance / stage rehearsal": 4.8,
+  "Hiking": 6.0,
+  "HIIT": 8.5,
+  "Stretching / mobility": 2.3
+};
+
+let state = {
+  profile: null,
+  currentDate: dateStr(),
+  day: { food: [], exercise: [], weight: null }
+};
+
+// ---------- storage ----------
+// ---------- storage (falls back to localStorage outside claude.ai) ----------
+if(!window.storage){
+  window.storage = {
+    async get(key){ const raw = localStorage.getItem('titrate:'+key); return raw !== null ? { key, value: raw, shared: false } : null; },
+    async set(key, value){ localStorage.setItem('titrate:'+key, value); return { key, value, shared: false }; },
+    async delete(key){ localStorage.removeItem('titrate:'+key); return { key, deleted: true, shared: false }; },
+    async list(prefix){ const keys = Object.keys(localStorage).filter(k=>k.startsWith('titrate:'+(prefix||''))).map(k=>k.slice(8)); return { keys, prefix, shared: false }; }
+  };
+}
+async function getProfile(){
+  try{ const r = await window.storage.get('profile'); return r ? JSON.parse(r.value) : null; }catch(e){ return null; }
+}
+async function saveProfileData(p){ await window.storage.set('profile', JSON.stringify(p)); }
+async function getDay(dstr){
+  try{ const r = await window.storage.get('day:'+dstr); return r ? JSON.parse(r.value) : { food: [], exercise: [], weight: null }; }
+  catch(e){ return { food: [], exercise: [], weight: null }; }
+}
+async function saveDay(dstr, dayObj){ await window.storage.set('day:'+dstr, JSON.stringify(dayObj)); }
+
+// ---------- targets ----------
+function computeTargets(profile){
+  const { sex, age, height, weight, activity, deficit } = profile;
+  let bmr = sex === 'male'
+    ? 10*weight + 6.25*height - 5*age + 5
+    : 10*weight + 6.25*height - 5*age - 161;
+  const tdee = bmr * activity;
+  const target = Math.max(1200, round(tdee - deficit));
+  return { bmr: round(bmr), tdee: round(tdee), target };
+}
+
+function computeMacroTargets(profile){
+  const { target } = computeTargets(profile);
+  const weight = profile.weight || 65;
+  const proteinTarget = round(weight * 1.6); // g, preserves lean mass in a deficit
+  const proteinCal = proteinTarget * 4;
+  const fatTarget = round((target * 0.30) / 9);
+  const fatCal = fatTarget * 9;
+  const carbsCal = Math.max(0, target - proteinCal - fatCal);
+  const carbsTarget = round(carbsCal / 4);
+  const fiberTarget = profile.sex === 'male' ? 34 : 28; // general dietary guideline, not medical advice
+  return { calorieTarget: target, proteinTarget, carbsTarget, fatTarget, fiberTarget };
+}
+
+// ---------- gauges ----------
+function polarToCartesian(cx,cy,r,angleDeg){
+  const rad = angleDeg * Math.PI/180;
+  return { x: cx + r*Math.sin(rad), y: cy - r*Math.cos(rad) };
+}
+function describeArc(cx,cy,r,startAngle,endAngle){
+  const start = polarToCartesian(cx,cy,r,endAngle);
+  const end = polarToCartesian(cx,cy,r,startAngle);
+  const largeArcFlag = (endAngle-startAngle) <= 180 ? "0":"1";
+  return `M ${start.x} ${start.y} A ${r} ${r} 0 ${largeArcFlag} 0 ${end.x} ${end.y}`;
+}
+function gaugeSVG(value, max, color, big){
+  const cx=60, cy=58, r=44;
+  const startA=-120, endA=120;
+  const pct = Math.max(0, Math.min(1, max>0 ? value/max : 0));
+  const valAngle = startA + pct*(endA-startA);
+  let ticks = '';
+  [0,0.25,0.5,0.75,1].forEach(t=>{
+    const a = startA + t*(endA-startA);
+    const p1 = polarToCartesian(cx,cy,r+2,a);
+    const p2 = polarToCartesian(cx,cy,r-6,a);
+    ticks += `<line x1="${p1.x}" y1="${p1.y}" x2="${p2.x}" y2="${p2.y}" stroke="var(--ink-faint)" stroke-width="1.2"/>`;
+  });
+  const needleEnd = polarToCartesian(cx,cy,r-12,valAngle);
+  return `<svg viewBox="0 0 120 92" width="100%" height="76">
+    <path d="${describeArc(cx,cy,r,startA,endA)}" fill="none" stroke="var(--line-strong)" stroke-width="6" stroke-linecap="round"/>
+    <path d="${describeArc(cx,cy,r,startA,valAngle)}" fill="none" stroke="${color}" stroke-width="6" stroke-linecap="round"/>
+    ${ticks}
+    <line x1="${cx}" y1="${cy}" x2="${needleEnd.x}" y2="${needleEnd.y}" stroke="${color}" stroke-width="2"/>
+    <circle cx="${cx}" cy="${cy}" r="3.5" fill="${color}"/>
+    <text x="${cx}" y="${cy+2}" text-anchor="middle" font-family="IBM Plex Mono" font-size="15" font-weight="600" fill="var(--ink)" dy="18">${round(value)}</text>
+  </svg>`;
+}
+
+// ---------- rendering ----------
+async function renderAll(){
+  document.getElementById('dayText').textContent = state.currentDate === dateStr() ? 'today' : fmtDateLabel(state.currentDate);
+  state.day = await getDay(state.currentDate);
+  renderGauges();
+  renderWeightInput();
+  renderFoodList();
+  renderExerciseList();
+  renderNutrientPanel();
+}
+
+function todayNutrientTotals(){
+  const food = state.day.food || [];
+  return {
+    protein: food.reduce((s,f)=>s+(f.protein||0),0),
+    carbs: food.reduce((s,f)=>s+(f.carbs||0),0),
+    fat: food.reduce((s,f)=>s+(f.fat||0),0),
+    fiber: food.reduce((s,f)=>s+(f.fiber||0),0)
+  };
+}
+
+function nutrientBarRow(label, consumed, target, color){
+  const pct = target>0 ? Math.min(100, (consumed/target)*100) : 0;
+  const gapNote = consumed < target*0.6 ? '<span class="gap-flag">low</span>' : '';
+  return `<div class="nutrient-row">
+    <div class="nutrient-label"><span>${label} ${gapNote}</span><span>${round(consumed)} / ${round(target)}g</span></div>
+    <div class="nutrient-track"><div class="nutrient-fill" style="width:${pct}%;background:${color};"></div></div>
+  </div>`;
+}
+
+function renderNutrientPanel(){
+  const macros = computeMacroTargets(state.profile);
+  const consumed = todayNutrientTotals();
+  const el = document.getElementById('nutrientPanel');
+  el.innerHTML = `
+    ${nutrientBarRow('Protein', consumed.protein, macros.proteinTarget, 'var(--brass)')}
+    ${nutrientBarRow('Carbs', consumed.carbs, macros.carbsTarget, 'var(--teal)')}
+    ${nutrientBarRow('Fat', consumed.fat, macros.fatTarget, 'var(--ink-dim)')}
+    ${nutrientBarRow('Fiber', consumed.fiber, macros.fiberTarget, 'var(--rust)')}
+  `;
+  const { intake } = todayTotals();
+  const remaining = macros.calorieTarget - intake;
+  document.getElementById('remainingCal').textContent = remaining >= 0 ? remaining : '0 (over by ' + Math.abs(round(remaining)) + ')';
+}
+
+function todayTotals(){
+  const food = state.day.food || [];
+  const exercise = state.day.exercise || [];
+  const intake = food.reduce((s,f)=>s+f.cal,0);
+  const burned = exercise.reduce((s,e)=>s+e.cal,0);
+  return { intake, burned, net: intake - burned };
+}
+
+function renderGauges(){
+  const { target } = computeTargets(state.profile);
+  const { intake, burned, net } = todayTotals();
+  document.getElementById('gaugeIntake').innerHTML = gaugeSVG(intake, target*1.3, 'var(--brass)');
+  document.getElementById('gaugeBurned').innerHTML = gaugeSVG(burned, 600, 'var(--teal)');
+  const netColor = net > target ? 'var(--rust)' : 'var(--teal)';
+  document.getElementById('gaugeNet').innerHTML = gaugeSVG(net, target*1.3, netColor);
+  document.getElementById('targetIntakeLabel').textContent = 'of ' + target + ' kcal target';
+  document.getElementById('targetBurnedLabel').textContent = 'kcal via exercise';
+  document.getElementById('targetNetLabel').textContent = 'target ' + target + ' kcal';
+}
+
+function renderWeightInput(){
+  document.getElementById('weightInput').value = state.day.weight != null ? state.day.weight : '';
+}
+
+function renderFoodList(){
+  const el = document.getElementById('foodLogList');
+  const food = state.day.food || [];
+  if(food.length===0){ el.innerHTML = '<div class="empty-note">No food logged for this day yet.</div>'; return; }
+  let html = '';
+  food.forEach((f,i)=>{
+    html += `<div class="log-item">
+      <div class="li-main"><div class="li-name">${f.name}</div><div class="li-sub">P ${f.protein}g · C ${f.carbs}g · F ${f.fat}g</div></div>
+      <div style="display:flex;align-items:center;"><span class="li-cal">${round(f.cal)} kcal</span><button class="li-del" data-idx="${i}" data-type="food">×</button></div>
+    </div>`;
+  });
+  const total = food.reduce((s,f)=>s+f.cal,0);
+  html += `<div class="log-total"><span>Total</span><span>${round(total)} kcal</span></div>`;
+  el.innerHTML = html;
+}
+
+function renderExerciseList(){
+  const el = document.getElementById('exerciseLogList');
+  const ex = state.day.exercise || [];
+  if(ex.length===0){ el.innerHTML = '<div class="empty-note">No exercise logged for this day yet.</div>'; return; }
+  let html = '';
+  ex.forEach((e,i)=>{
+    html += `<div class="log-item">
+      <div class="li-main"><div class="li-name">${e.name}</div><div class="li-sub">${e.duration} min</div></div>
+      <div style="display:flex;align-items:center;"><span class="li-cal">${round(e.cal)} kcal</span><button class="li-del" data-idx="${i}" data-type="exercise">×</button></div>
+    </div>`;
+  });
+  const total = ex.reduce((s,e)=>s+e.cal,0);
+  html += `<div class="log-total"><span>Total burned</span><span>${round(total)} kcal</span></div>`;
+  el.innerHTML = html;
+}
+
+document.getElementById('foodLogList').addEventListener('click', async (e)=>{
+  if(e.target.classList.contains('li-del')){
+    const idx = parseInt(e.target.dataset.idx);
+    state.day.food.splice(idx,1);
+    await saveDay(state.currentDate, state.day);
+    renderFoodList(); renderGauges(); renderNutrientPanel();
+  }
+});
+document.getElementById('exerciseLogList').addEventListener('click', async (e)=>{
+  if(e.target.classList.contains('li-del')){
+    const idx = parseInt(e.target.dataset.idx);
+    state.day.exercise.splice(idx,1);
+    await saveDay(state.currentDate, state.day);
+    renderExerciseList(); renderGauges();
+  }
+});
+
+// ---------- tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+    if(btn.dataset.tab === 'trends') renderTrends();
+    if(btn.dataset.tab === 'strategy') renderLifestyleSummary();
+  });
+});
+document.querySelectorAll('.method-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.method-btn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.method-body').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('method-'+btn.dataset.method).classList.add('active');
+  });
+});
+
+// ---------- day navigation ----------
+document.getElementById('prevDay').addEventListener('click', async ()=>{ state.currentDate = addDays(state.currentDate,-1); await renderAll(); });
+document.getElementById('nextDay').addEventListener('click', async ()=>{ state.currentDate = addDays(state.currentDate,1); await renderAll(); });
+
+// ---------- weight ----------
+document.getElementById('saveWeight').addEventListener('click', async ()=>{
+  const v = parseFloat(document.getElementById('weightInput').value);
+  if(!v) return;
+  state.day.weight = v;
+  await saveDay(state.currentDate, state.day);
+  if(state.currentDate === dateStr()){
+    state.profile.weight = v;
+    await saveProfileData(state.profile);
+  }
+});
+
+// ---------- food analysis (Claude API) ----------
+// Set this to your deployed Cloudflare Worker URL, e.g.
+// "https://titrate-proxy.your-subdomain.workers.dev"
+const API_PROXY_URL = "https://yellow-voice-06b3.iwona-lewicka.workers.dev";
+
+async function callClaude(messages, maxTokens, tools){
+  const body = {
+    model: "claude-sonnet-5",
+    max_tokens: maxTokens || 1000,
+    messages: messages
+  };
+  if(tools) body.tools = tools;
+  const response = await fetch(API_PROXY_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if(!response.ok){
+    const errText = await response.text().catch(()=> '');
+    throw new Error('API proxy error ' + response.status + ': ' + errText);
+  }
+  const data = await response.json();
+  const textBlocks = (data.content||[]).filter(b=>b.type==='text').map(b=>b.text);
+  return textBlocks.join('\n');
+}
+const WEB_SEARCH_TOOL = [{ type:"web_search_20250305", name:"web_search" }];
+function parseJSONLoose(text){
+  const cleaned = text.replace(/```json|```/g,'').trim();
+  const match = cleaned.match(/\{[\s\S]*\}/);
+  return JSON.parse(match ? match[0] : cleaned);
+}
+
+const statusEl = document.getElementById('foodAnalyzeStatus');
+function setStatus(msg){
+  if(!msg){ statusEl.style.display='none'; return; }
+  statusEl.style.display='block'; statusEl.textContent = msg;
+}
+
+document.getElementById('analyzeText').addEventListener('click', async ()=>{
+  const input = document.getElementById('foodTextInput');
+  const desc = input.value.trim();
+  if(!desc) return;
+  setStatus('Analyzing...');
+  try{
+    const sys = "You are a nutrition estimator. Given a food description, search the web if useful to verify accurate nutrition figures (especially for branded products or restaurant items), then return ONLY a JSON object as your final answer (no markdown, no preamble) with fields: name (string, concise), calories (number, kcal total for the described portion), protein (number, grams), carbs (number, grams), fat (number, grams), fiber (number, grams). Use reasonable standard portion assumptions if not specified. Your final message must contain ONLY the JSON object, nothing else.";
+    const text = await callClaude([{ role:"user", content: sys + "\n\nFood: " + desc }], 1000, WEB_SEARCH_TOOL);
+    const obj = parseJSONLoose(text);
+    state.day.food.push({ name: obj.name || desc, cal: obj.calories||0, protein: obj.protein||0, carbs: obj.carbs||0, fat: obj.fat||0, fiber: obj.fiber||0 });
+    await saveDay(state.currentDate, state.day);
+    input.value = '';
+    renderFoodList(); renderGauges(); renderNutrientPanel();
+    setStatus('');
+  }catch(e){ setStatus('Error: ' + e.message + ''); }
+});
+
+document.getElementById('analyzePhoto').addEventListener('click', async ()=>{
+  const fileInput = document.getElementById('foodPhotoInput');
+  const file = fileInput.files[0];
+  if(!file) return;
+  setStatus('Analyzing photo...');
+  try{
+    const base64 = await new Promise((res,rej)=>{
+      const r = new FileReader();
+      r.onload = ()=>res(r.result.split(',')[1]);
+      r.onerror = ()=>rej(new Error('read failed'));
+      r.readAsDataURL(file);
+    });
+    const mediaType = file.type || 'image/jpeg';
+    const messages = [{
+      role:"user",
+      content:[
+        { type:"image", source:{ type:"base64", media_type: mediaType, data: base64 } },
+        { type:"text", text:"Identify the food/meal in this photo. If it's a packaged or branded product you can identify, search the web to verify accurate nutrition figures. Return your final answer as ONLY a JSON object (no markdown) with fields: name (string), calories (number kcal), protein (number g), carbs (number g), fat (number g), fiber (number g). Base it on a reasonable single-serving estimate of what's visible." }
+      ]
+    }];
+    const text = await callClaude(messages, 1000, WEB_SEARCH_TOOL);
+    const obj = parseJSONLoose(text);
+    state.day.food.push({ name: obj.name || 'Photo meal', cal: obj.calories||0, protein: obj.protein||0, carbs: obj.carbs||0, fat: obj.fat||0, fiber: obj.fiber||0 });
+    await saveDay(state.currentDate, state.day);
+    fileInput.value = '';
+    renderFoodList(); renderGauges(); renderNutrientPanel();
+    setStatus('');
+  }catch(e){ setStatus('Error: ' + e.message); }
+});
+
+document.getElementById('lookupBarcode').addEventListener('click', async ()=>{
+  const code = document.getElementById('barcodeInput').value.trim();
+  const resultDiv = document.getElementById('barcodeResult');
+  if(!code) return;
+  resultDiv.innerHTML = '<div class="qa-sub-label">Looking up...</div>';
+  try{
+    const resp = await fetch(`https://world.openfoodfacts.org/api/v0/product/${code}.json`);
+    const data = await resp.json();
+    if(data.status !== 1){ resultDiv.innerHTML = '<div class="qa-sub-label">Product not found.</div>'; return; }
+    const p = data.product;
+    const per100 = p.nutriments || {};
+    resultDiv.innerHTML = `
+      <div class="qa-sub-label">${p.product_name || 'Unnamed product'} — per 100g: ${round(per100['energy-kcal_100g']||0)} kcal</div>
+      <div class="qa-row">
+        <input type="number" id="servingGrams" placeholder="serving size (g)" value="100">
+        <button id="addBarcodeItem">Add to log</button>
+      </div>
+    `;
+    document.getElementById('addBarcodeItem').addEventListener('click', async ()=>{
+      const grams = parseFloat(document.getElementById('servingGrams').value) || 100;
+      const factor = grams/100;
+      state.day.food.push({
+        name: (p.product_name || 'Product') + ' (' + grams + 'g)',
+        cal: (per100['energy-kcal_100g']||0)*factor,
+        protein: round((per100['proteins_100g']||0)*factor),
+        carbs: round((per100['carbohydrates_100g']||0)*factor),
+        fat: round((per100['fat_100g']||0)*factor),
+        fiber: round((per100['fiber_100g']||0)*factor)
+      });
+      await saveDay(state.currentDate, state.day);
+      renderFoodList(); renderGauges(); renderNutrientPanel();
+      resultDiv.innerHTML = '';
+      document.getElementById('barcodeInput').value = '';
+    });
+  }catch(e){ resultDiv.innerHTML = '<div class="qa-sub-label">Lookup failed — check the barcode.</div>'; }
+});
+
+// ---------- exercise ----------
+function populateExerciseSelect(){
+  const sel = document.getElementById('exerciseType');
+  sel.innerHTML = Object.keys(MET).map(k=>`<option value="${k}">${k}</option>`).join('') + '<option value="Custom">Custom</option>';
+}
+document.getElementById('addExercise').addEventListener('click', async ()=>{
+  const type = document.getElementById('exerciseType').value;
+  const duration = parseFloat(document.getElementById('exerciseDuration').value);
+  const override = parseFloat(document.getElementById('exerciseCalOverride').value);
+  if(!duration && !override) return;
+  let cal;
+  if(override){ cal = override; }
+  else {
+    const met = MET[type] || 5.0;
+    const weight = state.profile.weight || 65;
+    cal = met * weight * (duration/60);
+  }
+  state.day.exercise.push({ name: type, duration: duration||'-', cal });
+  await saveDay(state.currentDate, state.day);
+  document.getElementById('exerciseDuration').value = '';
+  document.getElementById('exerciseCalOverride').value = '';
+  renderExerciseList(); renderGauges();
+});
+
+// ---------- trends ----------
+function lineChartSVG(points, color, unit){
+  const w=680, h=140, pad=30;
+  if(points.length===0) return '<div class="empty-note">No data yet.</div>';
+  const vals = points.map(p=>p.v);
+  const min = Math.min(...vals), max = Math.max(...vals);
+  const range = (max-min) || 1;
+  const stepX = (w-pad*2)/Math.max(1,points.length-1);
+  const coords = points.map((p,i)=>{
+    const x = pad + i*stepX;
+    const y = h-pad - ((p.v-min)/range)*(h-pad*2);
+    return {x,y};
+  });
+  const path = coords.map((c,i)=> (i===0?'M':'L')+c.x+' '+c.y).join(' ');
+  const circles = coords.map(c=>`<circle cx="${c.x}" cy="${c.y}" r="2.5" fill="${color}"/>`).join('');
+  return `<svg viewBox="0 0 ${w} ${h}" width="100%" height="140">
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2"/>
+    ${circles}
+    <text x="${pad}" y="${h-8}" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-faint)">${points[0].label}</text>
+    <text x="${w-pad}" y="${h-8}" text-anchor="end" font-family="IBM Plex Mono" font-size="9" fill="var(--ink-faint)">${points[points.length-1].label}</text>
+  </svg>`;
+}
+
+async function renderTrends(){
+  const netPoints = [];
+  const weightPoints = [];
+  for(let i=13;i>=0;i--){
+    const dstr = addDays(dateStr(), -i);
+    const d = await getDay(dstr);
+    const intake = (d.food||[]).reduce((s,f)=>s+f.cal,0);
+    const burned = (d.exercise||[]).reduce((s,e)=>s+e.cal,0);
+    const label = dstr.slice(5);
+    if(intake>0 || burned>0) netPoints.push({ v: intake-burned, label });
+    if(d.weight != null) weightPoints.push({ v: d.weight, label });
+  }
+  document.getElementById('chartNet').innerHTML = lineChartSVG(netPoints, 'var(--brass)');
+  document.getElementById('chartWeight').innerHTML = lineChartSVG(weightPoints, 'var(--teal)');
+}
+
+document.getElementById('getInsight').addEventListener('click', async ()=>{
+  const box = document.getElementById('insightBox');
+  box.classList.remove('empty');
+  box.textContent = 'Thinking...';
+  try{
+    const summary = [];
+    for(let i=6;i>=0;i--){
+      const dstr = addDays(dateStr(), -i);
+      const d = await getDay(dstr);
+      const intake = (d.food||[]).reduce((s,f)=>s+f.cal,0);
+      const protein = (d.food||[]).reduce((s,f)=>s+(f.protein||0),0);
+      const burned = (d.exercise||[]).reduce((s,e)=>s+e.cal,0);
+      summary.push(`${dstr}: intake ${round(intake)}kcal, protein ${round(protein)}g, exercise burned ${round(burned)}kcal, weight ${d.weight||'n/a'}kg`);
+    }
+    const { target } = computeTargets(state.profile);
+    const prompt = `You are a supportive, non-judgmental health coach. Here is a week of a person's logged data (daily calorie target: ${target} kcal):\n${summary.join('\n')}\n\nWrite a short (4-6 sentences), warm, specific note about patterns you notice — consistency, protein intake, exercise variety, and progress toward their goal. Be encouraging, never shaming, and don't prescribe an extreme or highly restrictive plan. If data is sparse, gently note that too. Do not give medical advice; this is general wellness reflection only.`;
+    const text = await callClaude([{ role:"user", content: prompt }], 400);
+    box.textContent = text;
+  }catch(e){ box.textContent = 'Could not generate insight right now.'; }
+});
+
+// ---------- meal suggestion ----------
+document.getElementById('suggestMeal').addEventListener('click', async ()=>{
+  const box = document.getElementById('suggestionBox');
+  box.classList.remove('empty');
+  box.textContent = 'Thinking...';
+  try{
+    const macros = computeMacroTargets(state.profile);
+    const consumed = todayNutrientTotals();
+    const { intake } = todayTotals();
+    const remaining = macros.calorieTarget - intake;
+    const gaps = {
+      protein: Math.max(0, round(macros.proteinTarget - consumed.protein)),
+      carbs: Math.max(0, round(macros.carbsTarget - consumed.carbs)),
+      fat: Math.max(0, round(macros.fatTarget - consumed.fat)),
+      fiber: Math.max(0, round(macros.fiberTarget - consumed.fiber))
+    };
+    const loggedSoFar = (state.day.food||[]).map(f=>f.name).join(', ') || 'nothing logged yet';
+    const prompt = `You are a practical nutrition assistant. Someone has ${remaining>0? round(remaining)+' kcal remaining':'already reached or slightly exceeded their calorie target ('+Math.abs(round(remaining))+' kcal over)'} for today, out of a ${macros.calorieTarget} kcal target.\n\nSo far today they've eaten: ${loggedSoFar}.\n\nRemaining gaps toward daily targets: protein ${gaps.protein}g, carbs ${gaps.carbs}g, fat ${gaps.fat}g, fiber ${gaps.fiber}g.\n\nSuggest 2-3 concrete, realistic meal or snack options that fit within the remaining calories (or are very light, low-calorie options if they're already over target) and help close the biggest nutrient gaps — especially protein and fiber if those are low. Give approximate portions and kcal for each suggestion. Keep it practical and varied, not restrictive or preachy. 5-8 sentences total.`;
+    const text = await callClaude([{ role:"user", content: prompt }], 500);
+    box.textContent = text;
+  }catch(e){ box.textContent = 'Could not generate a suggestion right now.'; }
+});
+
+// ---------- strategy / research ----------
+function renderLifestyleSummary(){
+  const p = state.profile;
+  const macros = computeMacroTargets(p);
+  const occLabel = { desk:'mostly desk-based', mixed:'a mix of desk work and being on your feet', active:'mostly physical/on your feet' }[p.occupation] || 'mixed';
+  const schedLabel = { regular: 'regular hours', irregular: 'an irregular schedule (shifts, auditions, rehearsals)' }[p.schedule] || 'irregular';
+  const cookLabel = { cook:'cooking most meals', mixed:'a mix of cooking and eating out', eatout:'mostly eating out or ordering in' }[p.cooking] || 'cook';
+  document.getElementById('lifestyleSummary').innerHTML = `
+    ${p.age}yo, ${occLabel}, with ${schedLabel}.<br>
+    ${cookLabel.charAt(0).toUpperCase()+cookLabel.slice(1)}.<br>
+    ${p.dietaryNotes ? 'Dietary notes: ' + p.dietaryNotes + '.<br>' : ''}
+    Target: ${macros.calorieTarget} kcal/day, ${macros.proteinTarget}g protein.
+  `;
+}
+
+document.getElementById('researchDiet').addEventListener('click', async ()=>{
+  const statusEl2 = document.getElementById('researchStatus');
+  const box = document.getElementById('strategyBox');
+  statusEl2.style.display = 'block';
+  statusEl2.textContent = 'Researching current guidance...';
+  box.classList.remove('empty');
+  box.textContent = '';
+  try{
+    const p = state.profile;
+    const macros = computeMacroTargets(p);
+    // pull a couple weeks of logging patterns for realism
+    let daysLogged = 0, avgIntake = 0, cuisineSample = [];
+    for(let i=13;i>=0;i--){
+      const dstr = addDays(dateStr(), -i);
+      const d = await getDay(dstr);
+      const intake = (d.food||[]).reduce((s,f)=>s+f.cal,0);
+      if(intake>0){ daysLogged++; avgIntake += intake; }
+      (d.food||[]).forEach(f=>cuisineSample.push(f.name));
+    }
+    avgIntake = daysLogged>0 ? round(avgIntake/daysLogged) : 0;
+    const foodsSample = cuisineSample.slice(-15).join(', ') || 'not much logged yet';
+
+    const prompt = `You are a nutrition research assistant. Search the web for current, evidence-based dietary guidance (e.g. recent reviews or guidelines on sustainable weight loss approaches, protein timing, meal patterns for people with irregular schedules) and use it to recommend the most suitable overall dietary approach for this specific person — not just a diet name, but a practical eating pattern.
+
+Person's context:
+- ${p.age} years old, ${p.sex}, daily calorie target ${macros.calorieTarget} kcal, protein target ${macros.proteinTarget}g/day
+- Occupation: ${p.occupation} (desk-based vs physical)
+- Schedule: ${p.schedule} — ${p.schedule==='irregular' ? 'includes irregular hours like rehearsals/auditions/shifts, so meal timing needs flexibility' : 'consistent daily hours'}
+- Cooking access: ${p.cooking}
+- Dietary preferences/restrictions: ${p.dietaryNotes || 'none specified'}
+- Recently logged over the last two weeks (${daysLogged} days with data, avg ${avgIntake} kcal/day logged): ${foodsSample}
+
+Give a specific, practical recommendation (not a rigid extreme diet) covering: meal timing/structure that fits their schedule, how to hit their protein target realistically given their cooking habits, 2-3 sustainable principles backed by what you find, and one thing to watch out for given their current logged patterns. Cite where your guidance comes from in plain language (e.g. "recent reviews on...") without needing formal citations. Keep it to around 200-250 words, warm and practical, not clinical or preachy. Do not recommend anything extreme or highly restrictive, and note this is general guidance, not a substitute for advice from a doctor or dietitian.`;
+
+    const text = await callClaude([{ role:"user", content: prompt }], 900, WEB_SEARCH_TOOL);
+    box.textContent = text;
+  }catch(e){ box.textContent = 'Could not complete the research right now — try again in a moment.'; }
+  finally{ statusEl2.style.display = 'none'; }
+});
+
+// ---------- setup modal ----------
+document.getElementById('pDeficit').addEventListener('input', (e)=>{
+  document.getElementById('deficitVal').textContent = e.target.value;
+});
+document.getElementById('openSettings').addEventListener('click', ()=>{
+  const p = state.profile;
+  document.getElementById('pSex').value = p.sex;
+  document.getElementById('pAge').value = p.age;
+  document.getElementById('pHeight').value = p.height;
+  document.getElementById('pWeight').value = p.weight;
+  document.getElementById('pActivity').value = p.activity;
+  document.getElementById('pDeficit').value = p.deficit;
+  document.getElementById('deficitVal').textContent = p.deficit;
+  document.getElementById('pOccupation').value = p.occupation || 'mixed';
+  document.getElementById('pSchedule').value = p.schedule || 'irregular';
+  document.getElementById('pCooking').value = p.cooking || 'cook';
+  document.getElementById('pDiet').value = p.dietaryNotes || '';
+  document.getElementById('setupOverlay').classList.add('active');
+});
+document.getElementById('saveProfile').addEventListener('click', async ()=>{
+  const p = {
+    sex: document.getElementById('pSex').value,
+    age: parseFloat(document.getElementById('pAge').value) || 30,
+    height: parseFloat(document.getElementById('pHeight').value) || 165,
+    weight: parseFloat(document.getElementById('pWeight').value) || 65,
+    activity: parseFloat(document.getElementById('pActivity').value),
+    deficit: parseFloat(document.getElementById('pDeficit').value),
+    occupation: document.getElementById('pOccupation').value,
+    schedule: document.getElementById('pSchedule').value,
+    cooking: document.getElementById('pCooking').value,
+    dietaryNotes: document.getElementById('pDiet').value.trim()
+  };
+  state.profile = p;
+  await saveProfileData(p);
+  document.getElementById('setupOverlay').classList.remove('active');
+  await renderAll();
+});
+
+// ---------- PWA service worker ----------
+if('serviceWorker' in navigator){
+  window.addEventListener('load', ()=>{
+    navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+  });
+}
+
+// ---------- init ----------
+(async function init(){
+  populateExerciseSelect();
+  const p = await getProfile();
+  if(!p){
+    document.getElementById('setupOverlay').classList.add('active');
+  } else {
+    state.profile = p;
+    await renderAll();
+  }
+})();
+</script>
+</body>
+</html>

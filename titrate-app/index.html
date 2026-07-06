@@ -246,6 +246,14 @@
       <button class="btn" id="getInsight">Get insight on this week</button>
     </div>
     <div class="insight-box empty" id="insightBox">No insight generated yet.</div>
+
+    <div class="trend-card" style="margin-top:14px;">
+      <h3>Export your data</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn ghost" id="exportCsv">Daily summary (CSV)</button>
+        <button class="btn ghost" id="exportJson">Full log (JSON)</button>
+      </div>
+    </div>
   </div>
 
   <div class="panel" id="panel-strategy">
@@ -784,6 +792,60 @@ document.getElementById('getInsight').addEventListener('click', async ()=>{
     const text = await callClaude([{ role:"user", content: prompt }], 400);
     box.textContent = text;
   }catch(e){ box.textContent = 'Could not generate insight right now.'; }
+});
+
+// ---------- export ----------
+async function getAllDayEntries(){
+  let keys = [];
+  try{
+    const result = await window.storage.list('day:');
+    keys = (result && result.keys) ? result.keys : [];
+  }catch(e){ keys = []; }
+  const entries = [];
+  for(const key of keys.sort()){
+    try{
+      const r = await window.storage.get(key);
+      if(!r) continue;
+      const d = JSON.parse(r.value);
+      entries.push({ date: key.replace('day:',''), data: d });
+    }catch(e){ /* skip unreadable entry */ }
+  }
+  return entries;
+}
+
+function downloadBlob(content, filename, mime){
+  const blob = new Blob([content], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById('exportCsv').addEventListener('click', async ()=>{
+  const entries = await getAllDayEntries();
+  const rows = [['date','intake_kcal','burned_kcal','net_kcal','weight_kg','protein_g','carbs_g','fat_g','fiber_g']];
+  entries.forEach(({date, data})=>{
+    const food = data.food || [];
+    const exercise = data.exercise || [];
+    const intake = food.reduce((s,f)=>s+(f.cal||0),0);
+    const burned = exercise.reduce((s,e)=>s+(e.cal||0),0);
+    const protein = food.reduce((s,f)=>s+(f.protein||0),0);
+    const carbs = food.reduce((s,f)=>s+(f.carbs||0),0);
+    const fat = food.reduce((s,f)=>s+(f.fat||0),0);
+    const fiber = food.reduce((s,f)=>s+(f.fiber||0),0);
+    rows.push([date, round(intake), round(burned), round(intake-burned), data.weight ?? '', round(protein), round(carbs), round(fat), round(fiber)]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  downloadBlob(csv, 'titrate-daily-summary.csv', 'text/csv');
+});
+
+document.getElementById('exportJson').addEventListener('click', async ()=>{
+  const entries = await getAllDayEntries();
+  const payload = { profile: state.profile, days: entries };
+  downloadBlob(JSON.stringify(payload, null, 2), 'titrate-full-export.json', 'application/json');
 });
 
 // ---------- meal suggestion ----------
